@@ -107,7 +107,12 @@ export const AuthModal = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Account sign in"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200"
+    >
       <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="p-6 border-b border-slate-100 flex items-center justify-between">
@@ -138,14 +143,22 @@ export const AuthModal = ({
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
               Quick Demo Accounts (One-Click)
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleQuickDemo('navneet.cse@accurate.edu', 'Student@123')}
+                className="text-left p-2 rounded-lg bg-white border border-slate-200 hover:border-[#3068E0] hover:bg-blue-50/50 transition-all text-xs"
+              >
+                <div className="font-semibold text-slate-900 truncate">Navneet (Accurate)</div>
+                <div className="text-[10px] text-slate-500">AKTU Student Seller</div>
+              </button>
               <button
                 type="button"
                 onClick={() => handleQuickDemo('aravind.cse@campuscart.edu', 'Student@123')}
                 className="text-left p-2 rounded-lg bg-white border border-slate-200 hover:border-[#3068E0] hover:bg-blue-50/50 transition-all text-xs"
               >
                 <div className="font-semibold text-slate-900 truncate">Aravind (CSE)</div>
-                <div className="text-[10px] text-slate-500">Student Seller</div>
+                <div className="text-[10px] text-slate-500">NIT Trichy Seller</div>
               </button>
               <button
                 type="button"
@@ -153,7 +166,7 @@ export const AuthModal = ({
                 className="text-left p-2 rounded-lg bg-white border border-slate-200 hover:border-[#3068E0] hover:bg-blue-50/50 transition-all text-xs"
               >
                 <div className="font-semibold text-slate-900 truncate">Priya (ECE)</div>
-                <div className="text-[10px] text-slate-500">Active Buyer</div>
+                <div className="text-[10px] text-slate-500">IIT Delhi Buyer</div>
               </button>
               <button
                 type="button"

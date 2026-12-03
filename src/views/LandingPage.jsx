@@ -131,7 +131,7 @@ export const LandingPage = ({
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#12213A]/85 via-[#12213A]/35 to-transparent p-6 text-white">
                 <p className="text-xs text-slate-200">
-                  NIT Trichy &middot; IIT Delhi &middot; BITS Pilani
+                  Accurate Group (AKTU) &middot; NIT Trichy &middot; IIT Delhi &middot; BITS Pilani
                 </p>
                 <p className="text-sm font-semibold mt-0.5">
                   Every listing includes a public campus meetup point and condition notes.

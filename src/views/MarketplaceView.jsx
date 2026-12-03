@@ -13,6 +13,7 @@ import {
   Bookmark,
   TrendingDown,
   Scale,
+  Plus,
 } from 'lucide-react';
 import { api } from '../api.js';
 import { ListingCard } from '../components/ListingCard.jsx';
@@ -30,6 +31,7 @@ export const MarketplaceView = ({
   onToggleWishlist,
   onToggleCompare,
   onSelectListing,
+  onOpenCreateListing,
   refreshSignal = 0,
 }) => {
   const [search, setSearch] = useState(initialSearch);
@@ -58,6 +60,7 @@ export const MarketplaceView = ({
     colleges.length > 0
       ? colleges
       : [
+          'Accurate Group of Institutions (AKTU, Lucknow)',
           'National Institute of Technology, Trichy',
           'Indian Institute of Technology, Delhi',
           'BITS Pilani',
@@ -172,34 +175,47 @@ export const MarketplaceView = ({
           </p>
         </div>
 
-        <form onSubmit={handleSearchSubmit} className="relative max-w-md w-full">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-          <label htmlFor="marketplace-search" className="sr-only">
-            Search marketplace listings
-          </label>
-          <input
-            id="marketplace-search"
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by title, edition, pickup spot, or campus..."
-            className="w-full pl-9 pr-9 py-2.5 text-sm bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#3068E0]"
-          />
-          {search && (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+          <form onSubmit={handleSearchSubmit} className="relative sm:w-80 lg:w-96 w-full">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            <label htmlFor="marketplace-search" className="sr-only">
+              Search marketplace listings
+            </label>
+            <input
+              id="marketplace-search"
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search books, calculators, pickup spot, campus..."
+              className="w-full pl-9 pr-9 py-2.5 text-sm bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#3068E0]"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setDebouncedSearch('');
+                  setPage(1);
+                }}
+                className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                aria-label="Clear search query"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </form>
+
+          {onOpenCreateListing && (
             <button
               type="button"
-              onClick={() => {
-                setSearch('');
-                setDebouncedSearch('');
-                setPage(1);
-              }}
-              className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
-              aria-label="Clear search query"
+              onClick={onOpenCreateListing}
+              className="px-4 py-2.5 bg-[#3068E0] hover:bg-[#2355c4] text-white rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <X className="w-4 h-4" />
+              <Plus className="w-4 h-4" />
+              <span>Sell Item</span>
             </button>
           )}
-        </form>
+        </div>
       </div>
 
       {/* Main Grid */}

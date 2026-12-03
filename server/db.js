@@ -54,6 +54,52 @@ class DatabaseManager {
         this.state.wishlists = this.state.wishlists || [];
         this.state.enquiries = (this.state.enquiries || []).map((e) => this.normalizeEnquiry(e));
         this.state.reports = this.state.reports || [];
+
+        // Merge any newly added seed users/listings so expanded catalog appears automatically
+        let needsSave = false;
+        const existingUserIds = new Set(this.state.users.map((u) => u.id));
+        if (!existingUserIds.has('user-navneet')) {
+          const studentPass = hashPassword('Student@123');
+          this.state.users.push({
+            id: 'user-navneet',
+            displayName: 'Navneet Gupta',
+            email: 'navneet.cse@accurate.edu',
+            passwordHash: studentPass.hash,
+            salt: studentPass.salt,
+            college: 'Accurate Group of Institutions (AKTU, Lucknow)',
+            department: 'Computer Science and Engineering',
+            course: 'B.Tech CSE',
+            yearOfStudy: '4th Year',
+            profileImage: '',
+            bio: 'CampusCart student founder at Accurate Group of Institutions (AKTU). Sharing textbooks, IoT kits, and hostel essentials.',
+            role: 'student',
+            accountStatus: 'active',
+            emailVerified: true,
+            emailNotifications: {
+              newEnquiries: true,
+              enquiryReplies: true,
+              listingStatusUpdates: true,
+              priceDrops: true,
+              campusAlerts: true,
+            },
+            createdAt: new Date('2026-08-10T08:00:00Z').toISOString(),
+            updatedAt: new Date('2026-08-10T08:00:00Z').toISOString(),
+          });
+          needsSave = true;
+        }
+        const existingListingIds = new Set(this.state.listings.map((l) => l.id));
+        INITIAL_LISTINGS.forEach((seedItem, idx) => {
+          if (!existingListingIds.has(seedItem.id)) {
+            this.state.listings.push({
+              ...seedItem,
+              views: typeof seedItem.views === 'number' ? seedItem.views : 24 + ((idx * 17) % 60),
+            });
+            needsSave = true;
+          }
+        });
+        if (needsSave) {
+          this.save();
+        }
       } else {
         this.seedInitialData();
       }
@@ -171,6 +217,31 @@ class DatabaseManager {
         },
         createdAt: new Date('2026-08-25T12:00:00Z').toISOString(),
         updatedAt: new Date('2026-08-25T12:00:00Z').toISOString(),
+      },
+      {
+        id: 'user-navneet',
+        displayName: 'Navneet Gupta',
+        email: 'navneet.cse@accurate.edu',
+        passwordHash: studentPass.hash,
+        salt: studentPass.salt,
+        college: 'Accurate Group of Institutions (AKTU, Lucknow)',
+        department: 'Computer Science and Engineering',
+        course: 'B.Tech CSE',
+        yearOfStudy: '4th Year',
+        profileImage: '',
+        bio: 'CampusCart student founder at Accurate Group of Institutions (AKTU). Sharing textbooks, IoT kits, and hostel essentials.',
+        role: 'student',
+        accountStatus: 'active',
+        emailVerified: true,
+        emailNotifications: {
+          newEnquiries: true,
+          enquiryReplies: true,
+          listingStatusUpdates: true,
+          priceDrops: true,
+          campusAlerts: true,
+        },
+        createdAt: new Date('2026-08-10T08:00:00Z').toISOString(),
+        updatedAt: new Date('2026-08-10T08:00:00Z').toISOString(),
       },
     ];
 

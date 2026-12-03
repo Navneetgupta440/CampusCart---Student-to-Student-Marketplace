@@ -4,7 +4,7 @@ import { Navbar } from './components/Navbar.jsx';
 import { Footer } from './components/Footer.jsx';
 import { ToastContainer } from './components/Toast.jsx';
 import { AuthModal } from './components/AuthModal.jsx';
-import { CreateListingModal } from './components/CreateListingModal.jsx';
+import { SellItemModal } from './components/SellItemModal.jsx';
 import { ProductDetailsModal } from './components/ProductDetailsModal.jsx';
 import { EnquiryModal } from './components/EnquiryModal.jsx';
 import { ReportModal } from './components/ReportModal.jsx';
@@ -57,7 +57,7 @@ export default function App() {
   const refreshPublicCatalog = useCallback(async () => {
     try {
       const [listRes, statsRes] = await Promise.all([
-        api.getListings({ limit: 12, sort: 'newest' }),
+        api.getListings({ limit: 24, sort: 'newest' }),
         api.getMarketplaceStats(),
       ]);
       setRecentListings(listRes.listings || []);
@@ -224,13 +224,8 @@ export default function App() {
   };
 
   const handleOpenCreateListing = () => {
-    if (!currentUser) {
-      setAuthModalOpen(true);
-      showToast('Sign in to list items for sale on campus.', 'info');
-    } else {
-      setListingToEdit(null);
-      setCreateListingModalOpen(true);
-    }
+    setListingToEdit(null);
+    setCreateListingModalOpen(true);
   };
 
   return (
@@ -276,6 +271,7 @@ export default function App() {
             onToggleWishlist={handleToggleWishlist}
             onToggleCompare={handleToggleCompare}
             onSelectListing={handleSelectListing}
+            onOpenCreateListing={handleOpenCreateListing}
             refreshSignal={refreshSignal}
           />
         )}
@@ -343,15 +339,19 @@ export default function App() {
         }}
       />
 
-      {/* Create / Edit Listing Modal */}
-      <CreateListingModal
+      {/* Sell / Edit Listing Modal */}
+      <SellItemModal
         isOpen={createListingModalOpen}
         onClose={() => {
           setCreateListingModalOpen(false);
           setListingToEdit(null);
         }}
         categories={categories}
-        userCollege={currentUser?.college || ''}
+        currentUser={currentUser}
+        onRequireAuth={(msg) => {
+          setAuthModalOpen(true);
+          if (msg) showToast(msg, 'info');
+        }}
         listingToEdit={listingToEdit}
         onListingCreated={(newOrUpdated, message) => {
           showToast(

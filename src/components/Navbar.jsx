@@ -60,13 +60,7 @@ export const Navbar = ({
 
           <button
             type="button"
-            onClick={() => {
-              if (currentUser) {
-                onOpenCreateListing();
-              } else {
-                onOpenAuth();
-              }
-            }}
+            onClick={onOpenCreateListing}
             className="whitespace-nowrap shrink-0 hover:text-[#12213A] transition-colors py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3068E0] rounded"
           >
             Sell Item
@@ -268,11 +262,7 @@ export const Navbar = ({
             type="button"
             onClick={() => {
               setMobileMenuOpen(false);
-              if (currentUser) {
-                onOpenCreateListing();
-              } else {
-                onOpenAuth();
-              }
+              onOpenCreateListing();
             }}
             className="w-full text-left px-3 py-2.5 rounded-lg text-slate-800 font-medium hover:bg-slate-50"
           >
