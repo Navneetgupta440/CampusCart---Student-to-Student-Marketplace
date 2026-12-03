@@ -1,25 +1,13 @@
-// CampusCart REST API Client in JavaScript
+// CampusCart REST API Client (in-memory Bearer session token)
 
-export const TOKEN_STORAGE_KEY = 'campuscart_auth_token';
+let inMemoryAuthToken = null;
 
 export function getStoredToken() {
-  try {
-    return localStorage.getItem(TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+  return inMemoryAuthToken;
 }
 
 export function setStoredToken(token) {
-  try {
-    if (token) {
-      localStorage.setItem(TOKEN_STORAGE_KEY, token);
-    } else {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-    }
-  } catch {
-    // Ignore storage errors in restricted contexts
-  }
+  inMemoryAuthToken = token || null;
 }
 
 async function apiRequest(endpoint, options = {}) {
@@ -103,6 +91,8 @@ export const api = {
     }),
 
   // Listings
+  getMarketplaceStats: () => apiRequest('/api/listings/meta/stats'),
+
   getListings: (params = {}) => {
     const query = new URLSearchParams();
     Object.entries(params).forEach(([key, val]) => {
@@ -150,10 +140,15 @@ export const api = {
       method: 'DELETE',
     }),
 
-  // Enquiries
+  // Enquiries & Threaded Messages
   getEnquiries: () => apiRequest('/api/enquiries'),
   createEnquiry: (payload) =>
     apiRequest('/api/enquiries', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  appendEnquiryMessage: (id, payload) =>
+    apiRequest(`/api/enquiries/${id}/messages`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -195,6 +190,12 @@ export const api = {
 
   suggestAiCategory: (payload) =>
     apiRequest('/api/ai/suggest-category', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  suggestAiPrice: (payload) =>
+    apiRequest('/api/ai/suggest-price', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

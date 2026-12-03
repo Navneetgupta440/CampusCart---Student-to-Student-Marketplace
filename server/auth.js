@@ -6,13 +6,23 @@ const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
 export function hashPassword(password, salt) {
   const chosenSalt = salt || crypto.randomBytes(16).toString('hex');
-  const hash = crypto.pbkdf2Sync(password, chosenSalt, 10000, 64, 'sha512').toString('hex');
-  return { hash, salt: chosenSalt };
+  const derived = crypto.scryptSync(password, chosenSalt, 64).toString('hex');
+  return { hash: `scrypt:${derived}`, salt: chosenSalt };
 }
 
 export function verifyPassword(password, hash, salt) {
-  const calculated = crypto.pbkdf2Sync(password, salt, 10000, 64, 'sha512').toString('hex');
-  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(calculated, 'hex'));
+  if (!hash || !salt) return false;
+  if (hash.startsWith('scrypt:')) {
+    const expectedHex = hash.slice('scrypt:'.length);
+    const calculated = crypto.scryptSync(password, salt, 64);
+    const expected = Buffer.from(expectedHex, 'hex');
+    if (calculated.length !== expected.length) return false;
+    return crypto.timingSafeEqual(expected, calculated);
+  }
+  const calculated = crypto.pbkdf2Sync(password, salt, 10000, 64, 'sha512');
+  const expected = Buffer.from(hash, 'hex');
+  if (calculated.length !== expected.length) return false;
+  return crypto.timingSafeEqual(expected, calculated);
 }
 
 export function createSession(userId) {

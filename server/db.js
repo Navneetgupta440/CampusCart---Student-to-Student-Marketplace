@@ -47,9 +47,12 @@ class DatabaseManager {
           },
         }));
         this.state.categories = this.state.categories || [];
-        this.state.listings = this.state.listings || [];
+        this.state.listings = (this.state.listings || []).map((l, idx) => ({
+          ...l,
+          views: typeof l.views === 'number' ? l.views : 18 + ((idx * 13) % 45),
+        }));
         this.state.wishlists = this.state.wishlists || [];
-        this.state.enquiries = this.state.enquiries || [];
+        this.state.enquiries = (this.state.enquiries || []).map((e) => this.normalizeEnquiry(e));
         this.state.reports = this.state.reports || [];
       } else {
         this.seedInitialData();
@@ -174,7 +177,10 @@ class DatabaseManager {
     this.state = {
       users: defaultUsers,
       categories: INITIAL_CATEGORIES,
-      listings: INITIAL_LISTINGS,
+      listings: INITIAL_LISTINGS.map((l, idx) => ({
+        ...l,
+        views: typeof l.views === 'number' ? l.views : 24 + ((idx * 17) % 60),
+      })),
       wishlists: [
         {
           id: 'wish-demo-1',
@@ -200,9 +206,30 @@ class DatabaseManager {
           sellerId: 'user-rohit',
           sellerName: 'Rohit Verma',
           message: 'Hi Rohit, is this calculator still available? Can we meet at the SAC tomorrow afternoon?',
+          offeredPrice: 420,
+          meetupSlot: 'Tomorrow 2–4 PM at SAC',
           status: 'Replied',
-          replyMessage: 'Hey Aravind! Yes, still available. 2 PM at SAC works great for me.',
+          replyMessage: 'Hey Aravind! Yes, still available. ₹420 works for me—see you at 2 PM at SAC.',
           repliedAt: new Date('2026-10-02T14:30:00Z').toISOString(),
+          messages: [
+            {
+              id: 'msg-seed-1',
+              senderId: 'user-aravind',
+              senderName: 'Aravind Swaminathan',
+              senderRole: 'buyer',
+              text: 'Hi Rohit, is this calculator still available? Can we meet at the SAC tomorrow afternoon?',
+              offeredPrice: 420,
+              createdAt: new Date('2026-10-02T11:20:00Z').toISOString(),
+            },
+            {
+              id: 'msg-seed-2',
+              senderId: 'user-rohit',
+              senderName: 'Rohit Verma',
+              senderRole: 'seller',
+              text: 'Hey Aravind! Yes, still available. ₹420 works for me—see you at 2 PM at SAC.',
+              createdAt: new Date('2026-10-02T14:30:00Z').toISOString(),
+            },
+          ],
           createdAt: new Date('2026-10-02T11:20:00Z').toISOString(),
           updatedAt: new Date('2026-10-02T14:30:00Z').toISOString(),
         },
@@ -237,6 +264,34 @@ class DatabaseManager {
     } catch (err) {
       console.error('Failed to write database file:', err);
     }
+  }
+
+  normalizeEnquiry(enq) {
+    if (Array.isArray(enq.messages) && enq.messages.length > 0) {
+      return enq;
+    }
+    const messages = [
+      {
+        id: `msg-${enq.id}-1`,
+        senderId: enq.buyerId,
+        senderName: enq.buyerName,
+        senderRole: 'buyer',
+        text: enq.message,
+        offeredPrice: enq.offeredPrice,
+        createdAt: enq.createdAt,
+      },
+    ];
+    if (enq.replyMessage) {
+      messages.push({
+        id: `msg-${enq.id}-2`,
+        senderId: enq.sellerId,
+        senderName: enq.sellerName,
+        senderRole: 'seller',
+        text: enq.replyMessage,
+        createdAt: enq.repliedAt || enq.updatedAt || enq.createdAt,
+      });
+    }
+    return { ...enq, messages };
   }
 
   // User queries
@@ -359,6 +414,43 @@ class DatabaseManager {
     return this.state.listings[idx];
   }
 
+  incrementListingViews(id) {
+    const idx = this.state.listings.findIndex((l) => l.id === id);
+    if (idx === -1) return undefined;
+    const currentViews = typeof this.state.listings[idx].views === 'number' ? this.state.listings[idx].views : 0;
+    this.state.listings[idx].views = currentViews + 1;
+    this.persist();
+    return this.state.listings[idx];
+  }
+
+  getMarketplaceStats() {
+    const visible = this.state.listings.filter((l) => l.status !== 'Removed');
+    const active = visible.filter((l) => l.status === 'Active');
+    const sold = visible.filter((l) => l.status === 'Sold');
+    const colleges = Array.from(new Set(visible.map((l) => l.college).filter(Boolean))).sort();
+    const withMrp = active.filter((l) => l.originalPrice && l.originalPrice > l.price);
+    const avgDiscount =
+      withMrp.length > 0
+        ? Math.round(
+            withMrp.reduce((acc, l) => acc + ((l.originalPrice - l.price) / l.originalPrice) * 100, 0) / withMrp.length
+          )
+        : 0;
+    const totalSavings = withMrp.reduce((acc, l) => acc + (l.originalPrice - l.price), 0);
+    const priceDropCount = active.filter((l) => {
+      const latest = l.priceHistory && l.priceHistory[l.priceHistory.length - 1];
+      return latest && latest.price < latest.previousPrice;
+    }).length;
+
+    return {
+      activeListings: active.length,
+      soldListings: sold.length,
+      averageDiscountPercent: avgDiscount,
+      totalPotentialSavings: totalSavings,
+      priceDropCount,
+      colleges,
+    };
+  }
+
   deleteListing(id) {
     const initialLen = this.state.listings.length;
     this.state.listings = this.state.listings.filter((l) => l.id !== id);
@@ -433,6 +525,27 @@ class DatabaseManager {
       ...updates,
       updatedAt: new Date().toISOString(),
     };
+    this.persist();
+    return this.state.enquiries[idx];
+  }
+
+  appendEnquiryMessage(id, msg, nextStatus) {
+    const idx = this.state.enquiries.findIndex((e) => e.id === id);
+    if (idx === -1) return undefined;
+    const current = this.normalizeEnquiry(this.state.enquiries[idx]);
+    const messages = [...current.messages, msg];
+    const updates = {
+      messages,
+      updatedAt: new Date().toISOString(),
+    };
+    if (msg.senderRole === 'seller') {
+      updates.replyMessage = msg.text;
+      updates.repliedAt = msg.createdAt;
+    }
+    if (nextStatus) {
+      updates.status = nextStatus;
+    }
+    this.state.enquiries[idx] = { ...current, ...updates };
     this.persist();
     return this.state.enquiries[idx];
   }
